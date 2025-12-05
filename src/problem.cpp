@@ -241,7 +241,12 @@ double Problem::computeGoalFitness(GoalInfo& goal_info, const Frame* tip_frames,
                                    const double* active_variable_positions) {
   goal_info.goal_context.tip_link_frames_ = tip_frames;
   goal_info.goal_context.active_variable_positions_ = active_variable_positions;
-  return goal_info.goal->evaluate(goal_info.goal_context) * goal_info.weight_sq;
+  double result = goal_info.goal->evaluate(goal_info.goal_context) * goal_info.weight_sq;
+#ifdef BIO_IK_DEBUG_LOGGING
+  if (goal_info.goal->log)
+    RCLCPP_INFO(rclcpp::get_logger("bio_ik"), "goal %d: %lf (%lf*%lf)", static_cast<int>(goal_info.goal_type), result, result/goal_info.weight_sq, goal_info.weight_sq);
+#endif
+  return result;
 }
 
 double Problem::computeGoalFitness(std::vector<GoalInfo>& input_goals,

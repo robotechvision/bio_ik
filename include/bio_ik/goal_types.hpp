@@ -139,6 +139,14 @@ class PoseGoal : public LinkGoalBase {
     double e = 0.0;
     e += context.getLinkFrame().getPosition().distance2(getPosition());
 
+#ifdef BIO_IK_DEBUG_LOGGING
+    if (log) {
+      auto tar = getPosition();
+      auto sol = context.getLinkFrame().getPosition();
+      RCLCPP_INFO_STREAM(rclcpp::get_logger("bio_ik"), "PoseGoal tar " << tar.x() << ", " << tar.y() << ", " << tar.z()
+        << ", sol " << sol.x() << ", " << sol.y() << ", " << sol.z());
+    }
+#endif
     /*e +=
         (getOrientation() - context.getLinkFrame().getOrientation()).length2() *
         (getOrientation() + context.getLinkFrame().getOrientation()).length2() *
@@ -165,6 +173,14 @@ class PoseGoal : public LinkGoalBase {
                   .length2()) *
          (rotation_scale_ * rotation_scale_);
 
+#ifdef BIO_IK_DEBUG_LOGGING
+    if (log) {
+      auto tar = getOrientation();
+      auto sol = context.getLinkFrame().getOrientation();
+      RCLCPP_INFO_STREAM(rclcpp::get_logger("bio_ik"), "Ori tar " << tar.x() << ", " << tar.y() << ", " << tar.z() << ", " << tar.w() <<
+        ", sol " << sol.x() << ", " << sol.y() << ", " << sol.z() << ", " << sol.w());
+    }
+#endif
     // e += (1.0 -
     // getOrientation().dot(context.getLinkFrame().getOrientation())) *
     // (rotation_scale_ * rotation_scale_);

@@ -150,6 +150,17 @@ struct IKParallel {
     // for(auto& f : fk_) f.initialize(problem_.tip_link_indices);
   }
 
+#ifdef BIO_IK_DEBUG_LOGGING
+  void computeFitnessForLogging(const std::vector<double> &solution) {
+    for (auto & solver : solvers_) {
+      auto &fk = solver->model_;
+      fk.applyConfiguration(solution);
+      solver->computeCombinedFitnessActiveVariables(fk.getTipFrames(), solver->extractActiveVariables(solution));
+      break;
+    }
+  }
+#endif
+
  private:
   void solverthread(size_t i) {
     THREADPROFILER("thread", i);

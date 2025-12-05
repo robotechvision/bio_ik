@@ -28,6 +28,8 @@
 
 #pragma once
 
+// #define BIO_IK_DEBUG_LOGGING
+
 #include <moveit/kinematics_base/kinematics_base.h>
 #include <moveit/robot_model/joint_model_group.h>
 #include <moveit/robot_model/robot_model.h>
@@ -126,6 +128,9 @@ class Goal {
   virtual double evaluate([[maybe_unused]] const GoalContext&) const {
     return 0;
   }
+#ifdef BIO_IK_DEBUG_LOGGING
+  bool log = false;
+#endif
 };
 
 struct BioIKKinematicsQueryOptions : kinematics::KinematicsQueryOptions {

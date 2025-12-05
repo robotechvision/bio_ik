@@ -177,6 +177,7 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
     LOG_FNC();
 
     LOG("bio ik init", node_->getName());
+    RCLCPP_INFO(node_->get_logger(), "BIO IK INIT %s", group_name.c_str());
 
     joint_model_group = robot_model_->getJointModelGroup(group_name);
     if (!joint_model_group) {
@@ -455,6 +456,8 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
       }
     }
 
+   // RCLCPP_INFO_STREAM(node_->get_logger(), "BIO IK!!! " << Eigen::Map<Eigen::RowVectorXd>(state.data(), static_cast<long int>(state.size())));
+
     // init ik
 
     problem.timeout = t0 + timeout;
@@ -530,6 +533,25 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
     // get solution
     state = ik->getSolution();
 
+#ifdef BIO_IK_DEBUG_LOGGING
+    if (!bio_ik_options || !bio_ik_options->replace) {
+      RCLCPP_INFO(LOGGER, "default goals size: %d", static_cast<int>(default_goals.size()));
+      for (auto &g: default_goals)
+        g->log = true;
+    }
+    if (bio_ik_options) {
+      RCLCPP_INFO(LOGGER, "options goals size: %d", static_cast<int>(bio_ik_options->goals.size()));
+      for (auto &g: bio_ik_options->goals)
+        g->log = true;
+    }
+    ik->computeFitnessForLogging(state);
+    if (!bio_ik_options || !bio_ik_options->replace)
+      for (auto &g : default_goals)
+        g->log = false;
+    if (bio_ik_options)
+      for (auto &g : bio_ik_options->goals)
+        g->log = false;
+#endif
     // wrap angles
     for (auto ivar : problem.active_variables) {
       auto v = state[ivar];
@@ -549,6 +571,7 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
           v *= (2 * M_PI);
           v += r;
         }
+        // v -= std::floor((v - r)/(2*M_PI) + 0.5)*(2*M_PI);
 
         // wrap at joint limits
         if (v > hi)
@@ -591,6 +614,7 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
     // solution was found
     if (!ik->getSuccess() && !options.return_approximate_solution) {
       error_code.val = error_code.NO_IK_SOLUTION;
+//      RCLCPP_INFO(node_->get_logger(), "NO IK SOLUTION");
       return false;
     }
 
@@ -598,10 +622,12 @@ struct BioIKKinematicsPlugin : kinematics::KinematicsBase, public ik_common::Dyn
     if (solution_callback) {
       // run callback
       solution_callback(ik_poses.front(), solution, error_code);
+//      RCLCPP_INFO(node_->get_logger(), "IK SOLUTION CALLBACK %d (=? %d)", error_code.val, error_code.SUCCESS);
 
       // return success if callback has accepted the solution
       return error_code.val == error_code.SUCCESS;
     } else {
+//      RCLCPP_INFO(node_->get_logger(), "IK SUCCESS");
       // return success
       error_code.val = error_code.SUCCESS;
       return true;
